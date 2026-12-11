@@ -194,6 +194,16 @@ class GridManager:
         grid.trafo.tap_pos = 1
         ds, time_steps = self.datasource(inputfeed)
 
+        # Remove the profile controllers of earlier calls on this grid.
+        # Otherwise they stay active and the power flow mixes old and new profiles.
+        if "controller" in grid and len(grid.controller) > 0:
+            stale = [
+                idx
+                for idx, ctrl in grid.controller["object"].items()
+                if isinstance(ctrl, ConstControl)
+            ]
+            grid.controller.drop(index=stale, inplace=True)
+
         for category, items in inputfeed.items():
             for i, (_, name) in enumerate(items):
                 self.create_controllers(
